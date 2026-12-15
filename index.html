@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Загрузка фото — Карина Влади</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ECE8E0; color: #242629; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; padding: 16px 14px 40px; }
+  .wrap { max-width: 460px; margin: 0 auto; }
+  .hero { background: #7C93AA; color: #fff; border-radius: 16px; padding: 20px 18px; text-align: center; margin-bottom: 14px; }
+  .hero h1 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 23px; }
+  .hero p { margin: 0; font-size: 13.5px; line-height: 1.45; opacity: .95; }
+  .card { background: #F8F6F2; border: 1px solid rgba(124,147,170,.28); border-radius: 14px; padding: 15px; margin-bottom: 12px; }
+  .sample { width: 100%; border-radius: 10px; display: block; margin-top: 8px; }
+  .lbl { display: block; font-size: 13px; font-weight: 600; color: #5A748E; margin: 12px 0 5px; }
+  .inp, textarea { width: 100%; padding: 12px; border: 1px solid #cfc8bc; border-radius: 10px; font-size: 16px; background: #fff; color: #242629; }
+  .slot { position: relative; display: block; border: 2px dashed #7C93AA; border-radius: 12px; padding: 14px 12px; text-align: center; margin-bottom: 10px; background: #fff; cursor: pointer; }
+  .slot.ok { border-style: solid; border-color: #3d8b52; background: #f3fbf5; }
+  .slot input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  .st { font-weight: 700; font-size: 14.5px; color: #242629; margin-bottom: 5px; }
+  .sp { font-size: 13px; color: #5A748E; }
+  .sp img { max-height: 125px; max-width: 100%; border-radius: 8px; margin-top: 6px; }
+  .btn { width: 100%; padding: 15px; border: none; border-radius: 12px; background: #5A748E; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 12px; -webkit-appearance: none; }
+  .btn:disabled { opacity: .55; }
+  .err { color: #b42318; font-size: 13.5px; margin-top: 10px; text-align: center; font-weight: 600; }
+  .spin { width: 42px; height: 42px; border: 4px solid #d8cbbb; border-top-color: #5A748E; border-radius: 50%; margin: 18px auto; animation: r 1s linear infinite; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  a.dl { display: inline-block; background: #5A748E; color: #fff; text-decoration: none; padding: 14px 26px; border-radius: 12px; font-weight: 700; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const GAS = "https://script.google.com/macros/s/AKfycbzsy93S7QBBtToqZUt5To0H45Q0L7FBBdFV_CdDCyhTBIqmQI03yGol3Uje1T0SoEHz/exec";
+const SAMPLE = "https://chatplace-master-storage.storage.googleapis.com/media/01a01454-8ba1-7044-a613-4f6d6f8690fc/image/42N2HYWbjFFd73eBPhT8wAP9QA8nO5q94rkWWgPP.png";
+const qs = new URLSearchParams(location.search);
+const MODE = qs.get("mode") === "compat" ? "compat" : "double";
+const TG = qs.get("tg") || "";
+const CID = qs.get("cid") || "";
+const INIT_NAME = (qs.get("name") || "").replace(/"/g, "");
+const IMGS = {};
+
+const isCompat = MODE === "compat";
+document.title = (isCompat ? "Совместимость по лицу" : "Двойной разбор себя") + " — Карина Влади";
+
+const slots = isCompat
+  ? [["wf", "1. Женщина — АНФАС"], ["wp", "2. Женщина — ПРОФИЛЬ"], ["mf", "3. Мужчина — АНФАС"], ["mp", "4. Мужчина — ПРОФИЛЬ"]]
+  : [["p1", "1. Фото АНФАС (прямо в камеру)"], ["p2", "2. Фото в ПРОФИЛЬ (ровно сбоку)"]];
+
+document.getElementById("app").innerHTML = `
+  <div class="hero">
+    <h1>${isCompat ? "Совместимость по лицу" : "Двойной разбор себя"}</h1>
+    <p>${isCompat
+      ? "Загрузи 4 фото пары (2 женских и 2 мужских: анфас и профиль) — через 1–2 минуты готовый PDF придёт прямо в чат @CHISLOZNAET_bot"
+      : "Загрузи 2 фото (анфас и профиль) и укажи дату рождения — через 1–2 минуты готовый PDF придёт прямо в чат @CHISLOZNAET_bot"}</p>
+  </div>
+  <div class="card">
+    <div style="font-size:12.5px;font-weight:700;color:#5A748E">ОБРАЗЕЦ ФОТО (АНФАС И ПРОФИЛЬ)</div>
+    <img class="sample" src="${SAMPLE}" alt="Образец фото">
+  </div>
+  <div class="card">
+    ${slots.map(s => `
+      <div class="slot" id="box_${s[0]}">
+        <div class="st">${s[1]}</div>
+        <div class="sp" id="pv_${s[0]}">Нажми сюда, чтобы выбрать фото</div>
+        <input type="file" accept="image/*" onchange="pick('${s[0]}', this)">
+      </div>
+    `).join("")}
+    <label class="lbl">${isCompat ? "Имена пары (например: Анна и Максим)" : "Твоё имя"}</label>
+    <input id="f_name" class="inp" value="${INIT_NAME}" placeholder="Имя">
+    ${isCompat ? "" : '<label class="lbl">Дата рождения (ДД.ММ.ГГГГ) *</label><input id="f_date" class="inp" placeholder="Например: 14.08.1993" inputmode="decimal">'}
+    <label class="lbl">Главный вопрос (деньги, отношения, реализация)</label>
+    <textarea id="f_q" rows="3" placeholder="Напиши, что для тебя сейчас важнее всего"></textarea>
+    <button type="button" class="btn" id="go" onclick="send()">✨ Собрать мой PDF-разбор</button>
+    <div class="err" id="err"></div>
+  </div>
+`;
+
+function pick(k, inp) {
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  const pv = document.getElementById("pv_" + k);
+  pv.textContent = "⏳ Загружаем...";
+  const fr = new FileReader();
+  fr.onload = (e) => {
+    const im = new Image();
+    im.onload = () => {
+      const M = 960;
+      let w = im.width, h = im.height;
+      if (w > M || h > M) {
+        if (w > h) { h = Math.round(h * M / w); w = M; }
+        else { w = Math.round(w * M / h); h = M; }
+      }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(im, 0, 0, w, h);
+      const b = c.toDataURL("image/jpeg", 0.80);
+      IMGS[k] = b;
+      document.getElementById("box_" + k).className = "slot ok";
+      pv.innerHTML = `<img src="${b}"><div style="margin-top:4px;color:#2e7d32;font-weight:600">✅ Фото прикреплено (нажми, чтобы заменить)</div>`;
+    };
+    im.src = e.target.result;
+  };
+  fr.readAsDataURL(f);
+}
+
+async function send() {
+  const err = document.getElementById("err");
+  const btn = document.getElementById("go");
+  err.textContent = "";
+  const payload = {
+    op: "submit_form",
+    mode: MODE,
+    tg: TG,
+    cid: CID,
+    name: document.getElementById("f_name").value.trim(),
+    question: document.getElementById("f_q").value.trim()
+  };
+  if (MODE === "double") {
+    payload.date = document.getElementById("f_date").value.trim();
+    payload.p1 = IMGS.p1 || "";
+    payload.p2 = IMGS.p2 || "";
+    if (!payload.p1 || !payload.p2) { err.textContent = "Загрузи оба фото: анфас и профиль"; return; }
+    if (!/\d{1,2}[./-]\d{1,2}[./-]\d{4}/.test(payload.date)) { err.textContent = "Укажи дату рождения в формате ДД.ММ.ГГГГ (например, 14.08.1993)"; return; }
+  } else {
+    payload.wf = IMGS.wf || ""; payload.wp = IMGS.wp || "";
+    payload.mf = IMGS.mf || ""; payload.mp = IMGS.mp || "";
+    if (!payload.wf || !payload.wp || !payload.mf || !payload.mp) { err.textContent = "Загрузи все 4 фото пары (2 женских и 2 мужских)"; return; }
+  }
+  btn.disabled = true;
+  btn.textContent = "⏳ Отправляем фото...";
+  try {
+    const r = await fetch(GAS, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const res = await r.json();
+    if (!res || res.ok !== "yes") {
+      btn.disabled = false;
+      btn.textContent = "✨ Собрать мой PDF-разбор";
+      err.textContent = (res && res.err) || "Ошибка отправки, попробуй ещё раз";
+      return;
+    }
+    document.getElementById("app").innerHTML = `
+      <div class="card" style="text-align:center;padding:28px 18px">
+        <h2 style="font-family:Georgia,serif;margin:0 0 10px">Собираю твой разбор ✨</h2>
+        <div class="spin"></div>
+        <p style="font-size:15px;line-height:1.5">Обычно это занимает 1–2 минуты. Готовый PDF придёт прямо в чат <b>@CHISLOZNAET_bot</b>, а кнопка «Скачать» появится и здесь.</p>
+      </div>`;
+    poll(res.token);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = "✨ Собрать мой PDF-разбор";
+    err.textContent = "Ошибка сети, нажми ещё раз";
+  }
+}
+
+async function poll(T) {
+  try {
+    const r = await fetch(GAS + "?op=status&t=" + encodeURIComponent(T));
+    const s = await r.json();
+    if (s && s.st === "ready") {
+      document.getElementById("app").innerHTML = `
+        <div class="card" style="text-align:center;padding:28px 18px">
+          <h2 style="font-family:Georgia,serif;margin:0 0 10px">Твой PDF готов 💛</h2>
+          <p style="font-size:15px;line-height:1.5">Мы уже отправили файл в чат <b>@CHISLOZNAET_bot</b> — также можешь скачать его прямо здесь:</p>
+          <a class="dl" href="${s.url}">⬇️ Скачать PDF</a>
+        </div>`;
+      return;
+    }
+    if (s && (s.st === "error" || s.st === "slow")) {
+      document.getElementById("app").innerHTML = `
+        <div class="card" style="text-align:center;padding:28px 18px">
+          <h2 style="font-family:Georgia,serif;margin:0 0 10px">Файл немного задерживается</h2>
+          <p style="font-size:15px;line-height:1.5">Мы уже получили уведомление и скоро пришлём твой разбор в чат 💛</p>
+        </div>`;
+      return;
+    }
+  } catch {}
+  setTimeout(() => poll(T), 5000);
+}
+</script>
+</body>
+</html>
