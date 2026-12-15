@@ -106,7 +106,7 @@ document.getElementById("app").innerHTML = `
     <input class="inp" id="f_name" value="${INIT_NAME}" placeholder="Имя">
     ${isCompat ? "" : `
       <label class="lbl" for="f_date">Дата рождения (ДД.ММ.ГГГГ) *</label>
-      <input class="inp" id="f_date" inputmode="numeric" placeholder="Например: 14.08.1993">
+      <input class="inp" id="f_date" type="tel" inputmode="numeric" maxlength="10" oninput="fmtDate(this)" placeholder="Например: 14.08.1993 (точки ставит само)">
     `}
     <label class="lbl" for="f_q">Главный вопрос (обязательно учтём в расчёте)</label>
     <textarea id="f_q" rows="3" placeholder="Напиши, что для тебя сейчас важнее всего: деньги, отношения, реализация..."></textarea>
@@ -114,6 +114,14 @@ document.getElementById("app").innerHTML = `
     <div class="err" id="err"></div>
   </div>
 `;
+
+function fmtDate(el) {
+  const d = el.value.replace(/\D/g, "").slice(0, 8);
+  let out = d;
+  if (d.length > 4) out = d.slice(0, 2) + "." + d.slice(2, 4) + "." + d.slice(4);
+  else if (d.length > 2) out = d.slice(0, 2) + "." + d.slice(2);
+  el.value = out;
+}
 
 function setOk(k, dataUrl) {
   IMGS[k] = dataUrl;
