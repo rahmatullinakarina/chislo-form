@@ -106,7 +106,7 @@ document.getElementById("app").innerHTML = `
     <input class="inp" id="f_name" value="${INIT_NAME}" placeholder="Имя">
     ${isCompat ? "" : `
       <label class="lbl" for="f_date">Дата рождения (ДД.ММ.ГГГГ) *</label>
-      <input class="inp" id="f_date" type="tel" inputmode="numeric" maxlength="10" oninput="fmtDate(this)" placeholder="Например: 14.08.1993 (точки ставит само)">
+      <input class="inp" id="f_date" type="text" maxlength="10" oninput="fmtDate(this)" placeholder="Например: 14.08.1993 (точки ставит само)">
     `}
     <label class="lbl" for="f_q">Главный вопрос (обязательно учтём в расчёте)</label>
     <textarea id="f_q" rows="3" placeholder="Напиши, что для тебя сейчас важнее всего: деньги, отношения, реализация..."></textarea>
@@ -197,7 +197,7 @@ async function send() {
     question: document.getElementById("f_q").value.trim()
   };
   if (MODE === "double") {
-    payload.date = document.getElementById("f_date").value.trim();
+    let rawD = document.getElementById("f_date").value.trim(); const digs = rawD.replace(/\D/g, ""); if (digs.length === 8) rawD = digs.slice(0,2)+"."+digs.slice(2,4)+"."+digs.slice(4); payload.date = rawD;
     payload.p1 = IMGS.p1 || "";
     payload.p2 = IMGS.p2 || "";
     if (!payload.p1 || !payload.p2) { err.textContent = "Загрузи оба фото: анфас и профиль"; return; }
