@@ -57,6 +57,12 @@
   .sp img { max-height: 140px; max-width: 100%; border-radius: 10px; margin-top: 6px; border: 1px solid #DDD5C9; }
   .btn { width: 100%; padding: 16px; border: none; border-radius: 12px; background: #2C2623; color: #F2EFE9; font-size: 16.5px; font-weight: 700; cursor: pointer; margin-top: 14px; -webkit-appearance: none; }
   .btn:disabled { opacity: .55; }
+  .consent-box { margin-top: 14px; padding: 12px 13px; background: #FAF8F5; border: 1px solid #DDD5C9; border-radius: 12px; }
+  .chk-row { display: flex; align-items: flex-start; gap: 10px; font-size: 12.8px; line-height: 1.45; color: #3A332F; cursor: pointer; }
+  .chk-row + .chk-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid #EAE4DB; }
+  .chk-row input[type=checkbox] { width: 19px; height: 19px; margin: 1px 0 0; flex-shrink: 0; accent-color: #2C2623; cursor: pointer; }
+  .chk-row a { color: #2C2623; font-weight: 700; text-decoration: underline; }
+  .priv-note { margin-top: 9px; font-size: 12px; line-height: 1.4; color: #2E7D32; font-weight: 600; }
   .err { color: #B42318; font-size: 14px; margin-top: 10px; text-align: center; font-weight: 600; }
   .spin { width: 42px; height: 42px; border: 4px solid #DDD5C9; border-top-color: #2C2623; border-radius: 50%; margin: 18px auto; animation: r 1s linear infinite; }
   @keyframes r { to { transform: rotate(360deg); } }
@@ -110,6 +116,19 @@ document.getElementById("app").innerHTML = `
     `}
     <label class="lbl" for="f_q">Главный вопрос (обязательно учтём в расчёте)</label>
     <textarea id="f_q" rows="3" placeholder="Напиши, что для тебя сейчас важнее всего: деньги, отношения, реализация..."></textarea>
+    <div class="consent-box">
+      <label class="chk-row">
+        <input type="checkbox" id="c_pdn">
+        <span>Даю <a href="consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> (включая фотографии) в соответствии с <a href="privacy.html" target="_blank" rel="noopener">Политикой конфиденциальности</a>.</span>
+      </label>
+      ${isCompat ? `
+      <label class="chk-row">
+        <input type="checkbox" id="c_partner">
+        <span>Подтверждаю, что получил(а) согласие партнёра на передачу его фотографий для разбора совместимости.</span>
+      </label>
+      ` : ""}
+      <div class="priv-note">🔒 Фото используются только для создания вашего PDF-разбора, нигде не публикуются и автоматически удаляются сразу после отправки файла.</div>
+    </div>
     <button class="btn" id="go" type="button" onclick="send()">✨ Собрать мой PDF-разбор</button>
     <div class="err" id="err"></div>
   </div>
@@ -188,16 +207,27 @@ async function send() {
   const err = document.getElementById("err");
   const btn = document.getElementById("go");
   err.textContent = "";
+  const cPdn = document.getElementById("c_pdn");
+  if (!cPdn || !cPdn.checked) { err.textContent = "Поставь галочку согласия на обработку персональных данных"; return; }
+  const cPartner = document.getElementById("c_partner");
+  if (isCompat && (!cPartner || !cPartner.checked)) { err.textContent = "Подтверди наличие согласия партнёра на передачу его фотографий"; return; }
+
   const payload = {
     op: "submit_form",
     mode: MODE,
     tg: TG,
     cid: CID,
     name: document.getElementById("f_name").value.trim(),
-    question: document.getElementById("f_q").value.trim()
+    question: document.getElementById("f_q").value.trim(),
+    consent: true,
+    consentAt: new Date().toISOString(),
+    partnerConsent: isCompat ? true : false
   };
   if (MODE === "double") {
-    let rawD = document.getElementById("f_date").value.trim(); const digs = rawD.replace(/\D/g, ""); if (digs.length === 8) rawD = digs.slice(0,2)+"."+digs.slice(2,4)+"."+digs.slice(4); payload.date = rawD;
+    let rawD = document.getElementById("f_date").value.trim();
+    const digs = rawD.replace(/\D/g, "");
+    if (digs.length === 8) rawD = digs.slice(0,2) + "." + digs.slice(2,4) + "." + digs.slice(4);
+    payload.date = rawD;
     payload.p1 = IMGS.p1 || "";
     payload.p2 = IMGS.p2 || "";
     if (!payload.p1 || !payload.p2) { err.textContent = "Загрузи оба фото: анфас и профиль"; return; }
