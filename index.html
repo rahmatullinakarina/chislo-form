@@ -67,6 +67,10 @@
   .spin { width: 42px; height: 42px; border: 4px solid #DDD5C9; border-top-color: #2C2623; border-radius: 50%; margin: 18px auto; animation: r 1s linear infinite; }
   @keyframes r { to { transform: rotate(360deg); } }
   a.dl { display: inline-block; background: #2C2623; color: #F2EFE9; text-decoration: none; padding: 14px 26px; border-radius: 12px; font-weight: 700; margin-top: 14px; }
+
+  .for-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .for-btn { padding: 11px 10px; border: 1.5px solid #D6CEC1; border-radius: 11px; background: #FAF8F5; color: #4A423E; font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: center; }
+  .for-btn.active { background: #2C2623; color: #F2EFE9; border-color: #2C2623; }
 </style>
 </head>
 <body>
@@ -108,10 +112,14 @@ document.getElementById("app").innerHTML = `
         <div class="sp" id="pv_${s[0]}">Нажми «Выбрать файл» выше</div>
       </div>
     `).join("")}
-    <label class="lbl" for="f_name">Твоё имя</label>
-    <input class="inp" id="f_name" value="${INIT_NAME}" placeholder="Имя">
+    <div class="for-toggle">
+      <button type="button" class="for-btn active" id="for_self" onclick="setFor('self')">${isCompat ? "💑 Для своей пары" : "👤 Для себя"}</button>
+      <button type="button" class="for-btn" id="for_other" onclick="setFor('other')">${isCompat ? "🎁 Для другой пары" : "🎁 Для другого человека"}</button>
+    </div>
+    <label class="lbl" id="lbl_name" for="f_name">${isCompat ? "Имена пары (например: Анна и Максим)" : "Твоё имя"}</label>
+    <input class="inp" id="f_name" value="${INIT_NAME}" placeholder="${isCompat ? "Например: Анна и Максим" : "Имя"}">
     ${isCompat ? "" : `
-      <label class="lbl" for="f_date">Дата рождения (ДД.ММ.ГГГГ) *</label>
+      <label class="lbl" id="lbl_date" for="f_date">Дата рождения (ДД.ММ.ГГГГ) *</label>
       <input class="inp" id="f_date" type="text" maxlength="10" oninput="fmtDate(this)" placeholder="Например: 14.08.1993 (точки ставит само)">
     `}
     <label class="lbl" for="f_q">Главный вопрос (обязательно учтём в расчёте)</label>
@@ -124,15 +132,47 @@ document.getElementById("app").innerHTML = `
       ${isCompat ? `
       <label class="chk-row">
         <input type="checkbox" id="c_partner">
-        <span>Подтверждаю, что получил(а) согласие партнёра на передачу его фотографий для разбора совместимости.</span>
+        <span>Подтверждаю, что получил(а) согласие партнёра (или обоих партнёров) на передачу их фотографий для разбора совместимости.</span>
       </label>
-      ` : ""}
+      ` : `
+      <label class="chk-row" id="row_other_consent" style="display:none">
+        <input type="checkbox" id="c_other">
+        <span>Подтверждаю, что получил(а) согласие человека на передачу его фотографий и даты рождения для создания разбора.</span>
+      </label>
+      `}
       <div class="priv-note">🔒 Фото используются только для создания вашего PDF-разбора, нигде не публикуются и автоматически удаляются сразу после отправки файла.</div>
     </div>
     <button class="btn" id="go" type="button" onclick="send()">✨ Собрать мой PDF-разбор</button>
     <div class="err" id="err"></div>
   </div>
 `;
+
+let ORDER_FOR = "self";
+function setFor(v) {
+  ORDER_FOR = v;
+  const bSelf = document.getElementById("for_self");
+  const bOther = document.getElementById("for_other");
+  if (bSelf) bSelf.className = "for-btn" + (v === "self" ? " active" : "");
+  if (bOther) bOther.className = "for-btn" + (v === "other" ? " active" : "");
+  const nameInp = document.getElementById("f_name");
+  const lblName = document.getElementById("lbl_name");
+  const lblDate = document.getElementById("lbl_date");
+  const btn = document.getElementById("go");
+  const otherRow = document.getElementById("row_other_consent");
+  if (v === "other") {
+    if (nameInp) { nameInp.value = ""; nameInp.placeholder = isCompat ? "Например: Елена и Сергей" : "Например: Максим или Анна"; }
+    if (lblName) lblName.textContent = isCompat ? "Имена пары для разбора *" : "Имя человека для разбора *";
+    if (lblDate) lblDate.textContent = "Дата рождения человека (ДД.ММ.ГГГГ) *";
+    if (btn) btn.textContent = "✨ Собрать PDF-разбор";
+    if (otherRow) otherRow.style.display = "flex";
+  } else {
+    if (nameInp) { nameInp.value = INIT_NAME; nameInp.placeholder = isCompat ? "Например: Анна и Максим" : "Имя"; }
+    if (lblName) lblName.textContent = isCompat ? "Имена пары (например: Анна и Максим)" : "Твоё имя";
+    if (lblDate) lblDate.textContent = "Дата рождения (ДД.ММ.ГГГГ) *";
+    if (btn) btn.textContent = "✨ Собрать мой PDF-разбор";
+    if (otherRow) otherRow.style.display = "none";
+  }
+}
 
 function fmtDate(el) {
   const d = el.value.replace(/\D/g, "").slice(0, 8);
@@ -211,6 +251,9 @@ async function send() {
   if (!cPdn || !cPdn.checked) { err.textContent = "Поставь галочку согласия на обработку персональных данных"; return; }
   const cPartner = document.getElementById("c_partner");
   if (isCompat && (!cPartner || !cPartner.checked)) { err.textContent = "Подтверди наличие согласия партнёра на передачу его фотографий"; return; }
+  const cOther = document.getElementById("c_other");
+  if (!isCompat && ORDER_FOR === "other" && (!cOther || !cOther.checked)) { err.textContent = "Подтверди согласие человека на передачу его фото и даты рождения"; return; }
+  if (ORDER_FOR === "other" && !document.getElementById("f_name").value.trim()) { err.textContent = "Укажи имя человека, для которого делаешь разбор"; return; }
 
   const payload = {
     op: "submit_form",
